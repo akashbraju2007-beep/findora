@@ -1,0 +1,6 @@
+{
+  "name": "FINDORA – The AI Lost & Found Detective",
+  "description": "AI-powered Lost & Found investigation platform that connects lost belongings with their rightful owners through multimodal image analysis and smart matching.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
