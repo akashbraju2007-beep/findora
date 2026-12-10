@@ -111,6 +111,16 @@ export const api = {
       false,
     ),
 
+  googleTokenLogin: (accessToken: string) =>
+    apiRequest<{ token: string; user: UserProfile }>(
+      '/api/auth/google-token',
+      {
+        method: 'POST',
+        body: JSON.stringify({ accessToken }),
+      },
+      false,
+    ),
+
   forgotPassword: (email: string) =>
     apiRequest<{ message: string; previewResetCode?: string }>(
       '/api/auth/forgot-password',

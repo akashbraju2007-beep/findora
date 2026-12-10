@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, X } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Copy, Check, Loader2, X } from 'lucide-react';
 import { api, setMemorySessionToken } from '../lib/api';
-import { signInWithGoogle } from '../lib/firebase';
+import { FIREBASE_PROJECT_ID, signInWithGoogle } from '../lib/firebase';
 import type { UserProfile } from '../lib/types';
 
 interface AuthModalProps {
@@ -27,6 +27,8 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unauthorizedDomain, setUnauthorizedDomain] = useState<string | null>(null);
+  const [copiedDomain, setCopiedDomain] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   if (!open) return null;
@@ -34,26 +36,48 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setError(null);
+    setUnauthorizedDomain(null);
     setNotice(null);
     setResetRequested(false);
     setPreviewCodeHint(null);
   };
 
+  const handleCopyDomain = () => {
+    if (!unauthorizedDomain) return;
+    navigator.clipboard?.writeText(unauthorizedDomain).catch(() => {});
+    setCopiedDomain(true);
+    window.setTimeout(() => setCopiedDomain(false), 2000);
+  };
+
   const handleGoogleAuth = async () => {
     setGoogleLoading(true);
     setError(null);
+    setUnauthorizedDomain(null);
     try {
       setMemorySessionToken(null);
-      await signInWithGoogle();
-      const me = await api.getMe();
-      onAuthSuccess(me.user);
+      const result = await signInWithGoogle();
+      if (result.mode === 'oauth-token') {
+        const res = await api.googleTokenLogin(result.accessToken);
+        setMemorySessionToken(res.token);
+        onAuthSuccess(res.user);
+      } else {
+        const me = await api.getMe();
+        onAuthSuccess(me.user);
+      }
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Google sign-in was cancelled or could not be completed.',
-      );
+      const code = (err as { code?: string })?.code || '';
+      const rawMsg = err instanceof Error ? err.message : '';
+      if (code === 'auth/unauthorized-domain' || rawMsg.includes('auth/unauthorized-domain')) {
+        setUnauthorizedDomain(window.location.hostname);
+        setError(null);
+      } else if (code === 'auth/popup-closed-by-user') {
+        setError('Google sign-in window was closed before completing.');
+      } else if (code === 'auth/popup-blocked') {
+        setError('Popup was blocked by your browser. Allow popups for this site or sign in with email below.');
+      } else {
+        setError(rawMsg || 'Google sign-in could not be completed. You can also sign in with email below.');
+      }
     } finally {
       setGoogleLoading(false);
     }
@@ -195,6 +219,57 @@ export function AuthModal({ open, onClose, onAuthSuccess }: AuthModalProps) {
               <span className="h-px flex-1 bg-white/[0.08]" />
             </div>
           </>
+        )}
+
+        {unauthorizedDomain && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-100"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-white">
+                  Authorize this domain for Google Sign-In
+                </p>
+                <p className="mt-1 leading-relaxed text-amber-100/85">
+                  Add{' '}
+                  <code className="rounded bg-black/40 px-1.5 py-0.5 font-mono text-[11px] text-white">
+                    {unauthorizedDomain}
+                  </code>{' '}
+                  in Firebase Authentication → Settings → Authorized domains, or sign in with email
+                  below right away.
+                </p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCopyDomain}
+                    className="inline-flex h-7 items-center gap-1.5 rounded-md border border-amber-400/35 bg-black/30 px-2.5 text-[11px] font-medium text-white hover:bg-black/50"
+                  >
+                    {copiedDomain ? (
+                      <>
+                        <Check className="h-3 w-3 text-[#22C55E]" aria-hidden="true" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" aria-hidden="true" />
+                        <span>Copy domain</span>
+                      </>
+                    )}
+                  </button>
+                  <a
+                    href={`https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/authentication/settings`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-7 items-center rounded-md bg-amber-500/20 px-2.5 text-[11px] font-medium text-amber-100 hover:bg-amber-500/30"
+                  >
+                    Open Auth Settings
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
 
         {error && (

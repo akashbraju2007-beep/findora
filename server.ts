@@ -3,6 +3,7 @@ import path from 'path';
 import express from 'express';
 import { eq } from 'drizzle-orm';
 import { createServer as createViteServer } from 'vite';
+import firebaseConfig from './firebase-applet-config.json';
 import { db } from './src/db/index.ts';
 import { users, notifications } from './src/db/schema.ts';
 import {
@@ -220,6 +221,110 @@ async function startServer() {
     } catch (error) {
       console.error('Reset password error:', error);
       res.status(500).json({ error: 'Unable to reset password.' });
+    }
+  });
+
+  app.post('/api/auth/google-token', async (req, res) => {
+    try {
+      const accessToken = String(req.body?.accessToken ?? '').trim();
+      if (!accessToken || accessToken.length > 4096) {
+        res.status(400).json({ error: 'Missing Google access token.' });
+        return;
+      }
+
+      const expectedClientId = (firebaseConfig as { oAuthClientId?: string }).oAuthClientId || '';
+      const tokenInfoRes = await fetch('https://oauth2.googleapis.com/tokeninfo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ access_token: accessToken }).toString(),
+      });
+      if (!tokenInfoRes.ok) {
+        res.status(401).json({ error: 'Google token verification failed.' });
+        return;
+      }
+      const tokenInfo = (await tokenInfoRes.json()) as { aud?: string; azp?: string };
+      if (
+        expectedClientId &&
+        tokenInfo.aud !== expectedClientId &&
+        tokenInfo.azp !== expectedClientId
+      ) {
+        res.status(401).json({ error: 'Google token audience mismatch.' });
+        return;
+      }
+
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!userInfoRes.ok) {
+        res.status(401).json({ error: 'Unable to fetch verified Google profile.' });
+        return;
+      }
+      const profile = (await userInfoRes.json()) as {
+        sub?: string;
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+        picture?: string;
+      };
+
+      if (!profile.sub || !profile.email || !profile.email_verified) {
+        res.status(401).json({ error: 'Google account email must be verified.' });
+        return;
+      }
+
+      const email = profile.email.toLowerCase();
+      const uid = `google_${profile.sub}`;
+      const fullName = profile.name || email.split('@')[0] || 'FINDORA Investigator';
+      const avatarUrl = profile.picture || null;
+
+      const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+      let userRow;
+      if (existing[0]) {
+        const updated = await db
+          .update(users)
+          .set({
+            fullName: existing[0].fullName || fullName,
+            avatarUrl: avatarUrl ?? existing[0].avatarUrl,
+            authProvider: 'google',
+          })
+          .where(eq(users.id, existing[0].id))
+          .returning();
+        userRow = updated[0];
+      } else {
+        const inserted = await db
+          .insert(users)
+          .values({
+            uid,
+            email,
+            fullName,
+            avatarUrl,
+            authProvider: 'google',
+          })
+          .returning();
+        userRow = inserted[0];
+        await db.insert(notifications).values({
+          userId: userRow.id,
+          title: 'Welcome to FINDORA',
+          message: 'Your Google investigator profile is active. File a report to start AI visual matching.',
+        });
+      }
+
+      const token = signLocalSessionToken(userRow.uid, userRow.email);
+      res.json({
+        token,
+        user: {
+          id: userRow.id,
+          uid: userRow.uid,
+          email: userRow.email,
+          fullName: userRow.fullName,
+          avatarUrl: userRow.avatarUrl,
+          authProvider: 'google',
+          createdAt: userRow.createdAt.toISOString(),
+        },
+      });
+    } catch (error) {
+      console.error('Google token login error:', error);
+      res.status(500).json({ error: 'Unable to complete Google sign-in right now.' });
     }
   });
 
