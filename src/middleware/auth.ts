@@ -16,6 +16,7 @@ export interface AuthenticatedUser {
   uid: string;
   email: string;
   fullName: string;
+  phone: string | null;
   avatarUrl: string | null;
   authProvider: 'google' | 'email';
 }
@@ -104,6 +105,7 @@ async function resolveBearerUser(authHeader: string | undefined): Promise<Authen
       uid: found.uid,
       email: found.email,
       fullName: found.fullName,
+      phone: found.phone ?? null,
       avatarUrl: found.avatarUrl,
       authProvider: found.authProvider === 'google' ? 'google' : 'email',
     };
@@ -135,6 +137,7 @@ async function resolveBearerUser(authHeader: string | undefined): Promise<Authen
         uid: u.uid,
         email: u.email,
         fullName: u.fullName,
+        phone: u.phone ?? null,
         avatarUrl: u.avatarUrl,
         authProvider: 'google',
       };
@@ -166,6 +169,7 @@ async function resolveBearerUser(authHeader: string | undefined): Promise<Authen
       uid: u.uid,
       email: u.email,
       fullName: u.fullName,
+      phone: u.phone ?? null,
       avatarUrl: u.avatarUrl,
       authProvider: 'google',
     };
@@ -183,7 +187,7 @@ export const requireAuth = async (
   try {
     const user = await resolveBearerUser(req.headers.authorization);
     if (!user) {
-      res.status(401).json({ error: 'Authentication required. Please sign in to continue.' });
+      res.status(401).json({ error: 'Please register to continue.' });
       return;
     }
     req.authUser = user;

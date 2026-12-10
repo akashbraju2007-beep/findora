@@ -16,6 +16,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('home');
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [showWelcomePopup, setShowWelcomePopup] = useState(false);
 
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [items, setItems] = useState<ItemReport[]>([]);
@@ -81,6 +82,9 @@ export default function App() {
 
   const handleAuthSuccess = (authenticatedUser: UserProfile) => {
     setUser(authenticatedUser);
+    setShowWelcomePopup(true);
+    setActiveView('home');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     refreshNotificationCount();
   };
 
@@ -89,9 +93,10 @@ export default function App() {
     try {
       await logOutFirebase();
     } catch {
-      // Ignore Firebase signOut if user signed in via email/password
+      // Ignore Firebase signOut if user registered directly
     }
     setUser(null);
+    setShowWelcomePopup(false);
     setUnreadNotifications(0);
     if (activeView === 'dashboard') {
       setActiveView('home');
@@ -132,6 +137,9 @@ export default function App() {
       <main>
         {activeView === 'home' && (
           <LandingPage
+            user={user}
+            showWelcomePopup={showWelcomePopup}
+            onDismissWelcome={() => setShowWelcomePopup(false)}
             stats={stats}
             matches={matches}
             onNavigate={handleNavigate}

@@ -90,21 +90,13 @@ export function Navbar({
             <button
               type="button"
               onClick={() => handleLinkClick('dashboard')}
-              className="inline-flex h-10 items-center gap-2.5 rounded-lg border border-white/12 bg-[#12121C] px-3.5 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:border-[#8B5CF6]/60 hover:bg-[#181826] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
+              data-testid="navbar-user-name"
+              className="inline-flex h-10 items-center gap-2.5 rounded-lg border border-[#22C55E]/35 bg-[#12121C] px-3.5 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-colors hover:border-[#8B5CF6]/60 hover:bg-[#181826] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6]"
             >
-              {user.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt={user.fullName}
-                  referrerPolicy="no-referrer"
-                  className="h-6 w-6 rounded-full object-cover"
-                />
-              ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B5CF6]/25 text-xs font-semibold text-[#C4B5FD]">
-                  {user.fullName.charAt(0).toUpperCase()}
-                </span>
-              )}
-              <span className="max-w-[120px] truncate">{user.fullName.split(' ')[0]}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B5CF6]/25 text-xs font-semibold text-[#C4B5FD]">
+                {user.fullName.charAt(0).toUpperCase()}
+              </span>
+              <span className="max-w-[180px] truncate">{user.fullName}</span>
               {unreadNotifications > 0 && (
                 <span className="font-mono text-xs text-[#06B6D4] tabular-nums">
                   ({unreadNotifications})
@@ -117,7 +109,7 @@ export function Navbar({
               onClick={onOpenAuth}
               className="inline-flex h-10 items-center justify-center rounded-lg bg-[#8B5CF6] px-4 text-sm font-medium text-white whitespace-nowrap shrink-0 transition-all duration-150 hover:bg-[#7C3AED] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5CF6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090F]"
             >
-              Login / Sign Up
+              Register
             </button>
           )}
 

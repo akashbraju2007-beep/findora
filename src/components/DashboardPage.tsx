@@ -69,7 +69,7 @@ export function DashboardPage({
     return (
       <section className="mx-auto max-w-xl px-5 py-20 text-center sm:px-8">
         <div className="rounded-2xl border border-white/10 bg-[#12121C] p-10">
-          <h1 className="font-display text-2xl font-bold text-white">Sign in to your workspace</h1>
+          <h1 className="font-display text-2xl font-bold text-white">Register to view your workspace</h1>
           <p className="mt-2 text-sm text-[#A1A1AA]">
             Track your lost &amp; found reports, review AI match alerts, and confirm item
             recoveries in one place.
@@ -79,7 +79,7 @@ export function DashboardPage({
             onClick={onOpenAuth}
             className="mt-6 inline-flex h-11 items-center rounded-xl bg-[#8B5CF6] px-6 text-sm font-semibold text-white hover:bg-[#7C3AED]"
           >
-            Login / Sign Up
+            Register
           </button>
         </div>
       </section>
@@ -131,8 +131,13 @@ export function DashboardPage({
           <div>
             <h1 className="font-display text-2xl font-bold text-white">{user.fullName}</h1>
             <p className="mt-0.5 text-sm text-[#A1A1AA]">
-              {user.email} <span aria-hidden="true">·</span>{' '}
-              {user.authProvider === 'google' ? 'Google Account' : 'Email Account'}
+              {user.email}
+              {user.phone ? (
+                <>
+                  {' '}
+                  <span aria-hidden="true">·</span> {user.phone}
+                </>
+              ) : null}
             </p>
           </div>
         </div>

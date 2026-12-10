@@ -23,6 +23,7 @@ export interface UserProfile {
   uid: string;
   email: string;
   fullName: string;
+  phone: string | null;
   avatarUrl: string | null;
   authProvider: 'google' | 'email';
   createdAt: string;

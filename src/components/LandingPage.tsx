@@ -1,8 +1,12 @@
-import { ArrowRight, CheckCircle2, Search, ShieldCheck } from 'lucide-react';
-import type { AppView, ItemMatch, ItemReport, PlatformStats } from '../lib/types';
+import { ArrowRight, CheckCircle2, Search, ShieldCheck, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import type { AppView, ItemMatch, ItemReport, PlatformStats, UserProfile } from '../lib/types';
 import { HeroInvestigationVisual } from './HeroInvestigationVisual';
 
 interface LandingPageProps {
+  user: UserProfile | null;
+  showWelcomePopup: boolean;
+  onDismissWelcome: () => void;
   stats: PlatformStats | null;
   matches: ItemMatch[];
   onNavigate: (view: AppView) => void;
@@ -10,6 +14,9 @@ interface LandingPageProps {
 }
 
 export function LandingPage({
+  user,
+  showWelcomePopup,
+  onDismissWelcome,
   stats,
   matches,
   onNavigate,
@@ -31,7 +38,54 @@ export function LandingPage({
           className="pointer-events-none absolute -top-40 left-1/2 h-[420px] w-[780px] -translate-x-1/2 rounded-full bg-[#8B5CF6]/12 blur-[120px]"
         />
 
-        <div className="mx-auto max-w-[1280px] px-5 pt-12 pb-14 sm:px-8 lg:pt-16 lg:pb-16">
+        <div className="mx-auto max-w-[1280px] px-5 pt-8 pb-14 sm:px-8 lg:pt-12 lg:pb-16">
+          {/* Top-of-Home Registered User Name Popup */}
+          {user && showWelcomePopup && (
+            <motion.div
+              initial={{ opacity: 0, y: -14, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.28, ease: 'easeOut' }}
+              data-testid="home-user-popup"
+              className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#22C55E]/35 bg-[#12121C]/95 px-5 py-3.5 shadow-[0_0_32px_rgba(34,197,94,0.12)]"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#22C55E]/15 font-display text-sm font-bold text-[#4ADE80]">
+                  {user.fullName.charAt(0).toUpperCase()}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#22C55E]" aria-hidden="true" />
+                    <p className="truncate font-display text-sm font-semibold text-white sm:text-base">
+                      Welcome, {user.fullName}!
+                    </p>
+                  </div>
+                  <p className="truncate text-xs text-[#A1A1AA]">
+                    {user.email}
+                    {user.phone ? ` · ${user.phone}` : ''}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('dashboard')}
+                  className="inline-flex h-8 items-center rounded-lg border border-white/12 bg-[#09090F] px-3 text-xs font-medium text-white transition-colors hover:border-[#8B5CF6]/60"
+                >
+                  My Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={onDismissWelcome}
+                  aria-label="Dismiss welcome banner"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:bg-white/5 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch lg:gap-10">
             {/* Left Proposition Column */}
             <div className="flex flex-col justify-center lg:col-span-5">

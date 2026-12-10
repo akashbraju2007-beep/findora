@@ -48,63 +48,73 @@ async function startServer() {
     try {
       const fullName = String(req.body?.fullName ?? '').trim();
       const email = String(req.body?.email ?? '').trim().toLowerCase();
-      const password = String(req.body?.password ?? '');
+      const phone = String(req.body?.phone ?? '').trim();
+      const phoneDigits = phone.replace(/\D/g, '');
 
       if (fullName.length < 2) {
-        res.status(400).json({ error: 'Please enter your full name (at least 2 characters).' });
+        res.status(400).json({ error: 'Please enter your name (at least 2 characters).' });
         return;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         res.status(400).json({ error: 'Please enter a valid email address.' });
         return;
       }
-      if (password.length < 8) {
-        res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+      if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+        res.status(400).json({ error: 'Please enter a valid phone number (7 to 15 digits).' });
         return;
       }
 
       const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+      let userRow: typeof users.$inferSelect;
+
       if (existing[0]) {
-        res.status(409).json({ error: 'An account with this email already exists. Try signing in.' });
-        return;
+        const updated = await db
+          .update(users)
+          .set({
+            fullName,
+            phone,
+          })
+          .where(eq(users.id, existing[0].id))
+          .returning();
+        userRow = updated[0];
+      } else {
+        const uid = `local_${crypto.randomUUID()}`;
+        const inserted = await db
+          .insert(users)
+          .values({
+            uid,
+            email,
+            fullName,
+            phone,
+            authProvider: 'email',
+          })
+          .returning();
+        userRow = inserted[0];
+
+        await db.insert(notifications).values({
+          userId: userRow.id,
+          title: 'Welcome to FINDORA',
+          message: 'Your registration is complete. Submit a lost or found report to launch AI visual matching.',
+        });
       }
 
-      const uid = `local_${crypto.randomUUID()}`;
-      const passwordHash = hashPassword(password);
-      const inserted = await db
-        .insert(users)
-        .values({
-          uid,
-          email,
-          fullName,
-          passwordHash,
-          authProvider: 'email',
-        })
-        .returning();
-
-      const created = inserted[0];
-      await db.insert(notifications).values({
-        userId: created.id,
-        title: 'Welcome to FINDORA',
-        message: 'Your investigator profile is active. Submit a lost or found report to launch AI visual matching.',
-      });
-
-      const token = signLocalSessionToken(created.uid, created.email);
+      const token = signLocalSessionToken(userRow.uid, userRow.email);
       res.status(201).json({
         token,
         user: {
-          id: created.id,
-          uid: created.uid,
-          email: created.email,
-          fullName: created.fullName,
-          avatarUrl: created.avatarUrl,
+          id: userRow.id,
+          uid: userRow.uid,
+          email: userRow.email,
+          fullName: userRow.fullName,
+          phone: userRow.phone ?? null,
+          avatarUrl: userRow.avatarUrl,
           authProvider: 'email',
-          createdAt: created.createdAt.toISOString(),
+          createdAt: userRow.createdAt.toISOString(),
         },
       });
     } catch (error) {
       console.error('Register route error:', error);
-      res.status(500).json({ error: 'Unable to create account right now. Please try again.' });
+      res.status(500).json({ error: 'Unable to complete registration right now. Please try again.' });
     }
   });
 

@@ -91,12 +91,12 @@ export const api = {
       true,
     ),
 
-  register: (fullName: string, email: string, password: string) =>
+  register: (fullName: string, email: string, phone: string) =>
     apiRequest<{ token: string; user: UserProfile }>(
       '/api/auth/register',
       {
         method: 'POST',
-        body: JSON.stringify({ fullName, email, password }),
+        body: JSON.stringify({ fullName, email, phone }),
       },
       false,
     ),
